@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="zh" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TGM Alliance — Quantitative Live Performance</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 backdrop-blur-md bg-white/80 dark:bg-slate-950/80 border-b border-slate-200 dark:border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Brand Logo (Double-click for Admin Config) -->
+      <div id="brand-logo" class="flex items-center gap-3 cursor-pointer select-none group" title="Double-click for Admin Settings">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-600 flex items-center justify-center text-white shadow-md shadow-emerald-500/20 group-hover:scale-105 transition-transform">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white leading-tight">TGM Alliance</h1>
+          <p id="account-meta-subtitle" class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium">MT4 • Demo-Server • #100000</p>
+        </div>
+      </div>
+
+      <!-- Right Controls: Live Status, Refresh, Language Switcher, Theme Toggle -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Live Connection Status Badge -->
+        <div id="status-badge" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 text-xs font-medium">
+          <span class="relative flex h-2 w-2">
+            <span id="status-ping" class="hidden animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+            <span id="status-dot" class="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
+          </span>
+          <span id="status-text">Demo Mode</span>
+        </div>
+
+        <!-- Manual Refresh Button -->
+        <button id="refresh-btn" type="button" aria-label="Refresh Data" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors" title="Refresh">
+          <svg id="refresh-icon" class="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
+
+        <!-- Language Switcher -->
+        <select id="lang-select" aria-label="Language" class="bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/50">
+          <option value="zh">🇨🇳 中文</option>
+          <option value="en">🇺🇸 English</option>
+          <option value="th">🇹🇭 ไทย</option>
+          <option value="id">🇮🇩 Bahasa Indonesia</option>
+          <option value="vi">🇻🇳 Tiếng Việt</option>
+          <option value="ko">🇰🇷 한국어</option>
+          <option value="ja">🇯🇵 日本語</option>
+        </select>
+
+        <!-- Theme Toggle -->
+        <button id="theme-toggle" type="button" aria-label="Toggle Theme" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors">
+          <svg id="icon-sun" class="w-4 h-4 sm:w-5 sm:h-5 hidden dark:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <svg id="icon-moon" class="w-4 h-4 sm:w-5 sm:h-5 block dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+    <!-- Page Title & Last Updated -->
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+      <div>
+        <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white" data-i18n="page_title">Quantitative Live Performance</h2>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5" data-i18n="page_subtitle">Institutional-grade real-time account monitoring &amp; historical execution analytics</p>
+      </div>
+      <div class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+        <span data-i18n="last_updated">Last Updated:</span>
+        <span id="last-updated-time" class="font-medium text-slate-700 dark:text-slate-300 tabular-nums">--:--:--</span>
+      </div>
+    </div>
+
+    <!-- 6 KPI Cards -->
+    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+      <!-- Total Equity -->
+      <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+        <div class="text-xs font-medium text-slate-500 dark:text-slate-400" data-i18n="kpi_equity">Total Equity</div>
+        <div id="kpi-equity-val" class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white mt-1.5 tabular-nums">$124,850.40</div>
+        <div id="kpi-equity-pct" class="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">+24.85%</div>
+      </div>
+
+      <!-- Balance -->
+      <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+        <div class="text-xs font-medium text-slate-500 dark:text-slate-400" data-i18n="kpi_balance">Balance</div>
+        <div id="kpi-balance-val" class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white mt-1.5 tabular-nums">$123,410.00</div>
+        <div id="kpi-initial-val" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 tabular-nums">Initial: $100,000</div>
+      </div>
+
+      <!-- Net Profit -->
+      <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+        <div class="text-xs font-medium text-slate-500 dark:text-slate-400" data-i18n="kpi_profit">Net Profit</div>
+        <div id="kpi-profit-val" class="text-lg sm:text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-1.5 tabular-nums">+$23,410.00</div>
+        <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1" data-i18n="kpi_realized">Realized PnL</div>
+      </div>
+
+      <!-- Win Rate -->
+      <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+        <div class="text-xs font-medium text-slate-500 dark:text-slate-400" data-i18n="kpi_winrate">Win Rate</div>
+        <div id="kpi-winrate-val" class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white mt-1.5 tabular-nums">68.4%</div>
+        <div id="kpi-winrate-sub" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 tabular-nums">39 / 57</div>
+      </div>
+
+      <!-- Max Drawdown -->
+      <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+        <div class="text-xs font-medium text-slate-500 dark:text-slate-400" data-i18n="kpi_dd">Max Drawdown</div>
+        <div id="kpi-dd-val" class="text-lg sm:text-xl font-bold text-rose-600 dark:text-rose-400 mt-1.5 tabular-nums">-4.12%</div>
+        <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1" data-i18n="kpi_risk">Risk Controlled</div>
+      </div>
+
+      <!-- Profit Factor -->
+      <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+        <div class="text-xs font-medium text-slate-500 dark:text-slate-400" data-i18n="kpi_pf">Profit Factor</div>
+        <div id="kpi-pf-val" class="text-lg sm:text-xl font-bold text-cyan-600 dark:text-cyan-400 mt-1.5 tabular-nums">2.34</div>
+        <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1" data-i18n="kpi_ratio">Gross Profit / Loss</div>
+      </div>
+    </section>
+
+    <!-- Equity & Balance Chart -->
+    <section class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+        <div>
+          <h3 class="text-base font-semibold text-slate-900 dark:text-white" data-i18n="chart_title">Equity &amp; Balance Curve</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400" data-i18n="chart_subtitle">Cumulative account growth over the selected period</p>
+        </div>
+        <div class="flex items-center gap-4 text-xs">
+          <span class="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+            <span data-i18n="legend_equity">Equity</span>
+          </span>
+          <span class="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+            <span class="w-2.5 h-2.5 rounded-full bg-cyan-500"></span>
+            <span data-i18n="legend_balance">Balance</span>
+          </span>
+        </div>
+      </div>
+      <div class="relative w-full h-64 sm:h-80">
+        <canvas id="equityChart"></canvas>
+      </div>
+    </section>
+
+    <!-- Historical Trade Records -->
+    <section class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+      <div class="p-4 sm:p-6 border-b border-slate-200 dark:border-slate-800 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <h3 class="text-base font-semibold text-slate-900 dark:text-white" data-i18n="history_title">Historical Trade Records</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400" data-i18n="history_subtitle">Filter and inspect closed positions by period or symbol</p>
+          </div>
+
+          <!-- Search, Quick Period Buttons & Date Inputs -->
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="text" id="search-input" placeholder="Symbol / Ticket..." class="bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 w-36 sm:w-44" />
+            <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800/80 p-1">
+              <button type="button" data-period="today" class="period-btn px-2.5 py-1 text-xs font-medium rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors" data-i18n="period_today">Today</button>
+              <button type="button" data-period="7d" class="period-btn px-2.5 py-1 text-xs font-medium rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors" data-i18n="period_7d">7D</button>
+              <button type="button" data-period="30d" class="period-btn px-2.5 py-1 text-xs font-medium rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition-colors" data-i18n="period_30d">30D</button>
+              <button type="button" data-period="all" class="period-btn px-2.5 py-1 text-xs font-medium rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors" data-i18n="period_all">All</button>
+            </div>
+            <div class="flex items-center gap-1.5 text-xs">
+              <input type="date" id="date-start" class="bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/50" />
+              <span class="text-slate-400">-</span>
+              <input type="date" id="date-end" class="bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/50" />
+              <button type="button" id="apply-date-btn" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-medium transition-colors" data-i18n="btn_query">Query</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Responsive Table -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <th class="py-3 px-4" data-i18n="col_ticket">Ticket</th>
+              <th class="py-3 px-4" data-i18n="col_open">Open Time</th>
+              <th class="py-3 px-4" data-i18n="col_close">Close Time</th>
+              <th class="py-3 px-4" data-i18n="col_symbol">Symbol</th>
+              <th class="py-3 px-4" data-i18n="col_type">Type</th>
+              <th class="py-3 px-4 text-right" data-i18n="col_lots">Lots</th>
+              <th class="py-3 px-4 text-right" data-i18n="col_open_price">Open</th>
+              <th class="py-3 px-4 text-right" data-i18n="col_close_price">Close</th>
+              <th class="py-3 px-4 text-right" data-i18n="col_profit">Profit</th>
+            </tr>
+          </thead>
+          <tbody id="trades-tbody" class="divide-y divide-slate-200 dark:divide-slate-800/70 text-xs sm:text-sm">
+            <!-- Populated by JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 dark:border-slate-800/80 py-5 text-center text-xs text-slate-500 dark:text-slate-400">
+    Powered by Pipsora
+  </footer>
+
+  <!-- Admin Password Modal -->
+  <div id="admin-auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-2xl">
+      <h3 class="text-lg font-bold text-slate-900 dark:text-white" data-i18n="admin_auth_title">Admin Verification</h3>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mt-1" data-i18n="admin_auth_desc">Enter administrator password to configure data source.</p>
+      <form id="admin-auth-form" class="mt-4 space-y-4">
+        <input type="password" id="admin-pwd-input" placeholder="Password" class="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" required />
+        <p id="admin-pwd-error" class="text-xs text-rose-500 hidden" data-i18n="admin_auth_err">Incorrect password. Please try again.</p>
+        <div class="flex justify-end gap-2">
+          <button type="button" id="cancel-auth-btn" class="px-4 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700" data-i18n="btn_cancel">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white" data-i18n="btn_unlock">Unlock</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Admin Account Configuration Modal -->
+  <div id="admin-config-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-slate-900 dark:text-white" data-i18n="cfg_title">Account &amp; Data Source</h3>
+        <button type="button" id="close-cfg-btn" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="config-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1" data-i18n="cfg_npoint">npoint.io Bin ID or Full JSON URL</label>
+          <input type="text" id="cfg-npoint" placeholder="e.g. abc123xyz or https://api.npoint.io/..." class="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1" data-i18n="cfg_platform">Platform</label>
+          <select id="cfg-platform" class="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="MT4">MetaTrader 4 (MT4)</option>
+            <option value="MT5">MetaTrader 5 (MT5)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1" data-i18n="cfg_server">Broker Server</label>
+          <input type="text" id="cfg-server" placeholder="e.g. ZealCapitalMarketSC-Live04" class="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1" data-i18n="cfg_account">Account Number</label>
+          <input type="text" id="cfg-account" placeholder="e.g. 6877805" class="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1" data-i18n="cfg_password">Investor / Read-only Password</label>
+          <input type="password" id="cfg-password" placeholder="••••••••" class="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+          <button type="button" id="copy-link-btn" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-cyan-600/15 text-cyan-600 dark:text-cyan-400 hover:bg-cyan-600/25 transition-colors" data-i18n="btn_copy_link">Copy Shareable Link</button>
+          <div class="flex items-center gap-2">
+            <button type="button" id="cancel-cfg-btn" class="px-4 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700" data-i18n="btn_cancel">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm shadow-emerald-600/20" data-i18n="btn_save_connect">Save &amp; Connect</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-900 dark:bg-slate-800 text-white text-xs font-medium shadow-xl border border-slate-700">
+    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="toast-msg">Saved!</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. MULTI-LANGUAGE DICTIONARY (ZH, EN, TH, ID, VI, KO, JA)
+    // =========================================================================
+    const i18n = {
+      zh: {
+        page_title: "量化实时交易表现",
+        page_subtitle: "机构级账户实时监控与历史执行数据分析",
+        last_updated: "最后更新:",
+        kpi_equity: "总净值",
+        kpi_balance: "账户余额",
+        kpi_profit: "总净利润",
+        kpi_realized: "已实现盈亏",
+        kpi_winrate: "胜率",
+        kpi_dd: "最大回撤",
+        kpi_risk: "风险可控",
+        kpi_pf: "盈亏比",
+        kpi_ratio: "总盈亏比率",
+        chart_title: "净值与余额曲线",
+        chart_subtitle: "所选周期内的账户累计增长趋势",
+        legend_equity: "净值",
+        legend_balance: "余额",
+        history_title: "历史交易记录",
+        history_subtitle: "按时间周期或交易品种筛选已平仓订单",
+        period_today: "今日",
+        period_7d: "7天",
+        period_30d: "30天",
+        period_all: "全部",
+        btn_query: "查询",
+        col_ticket: "订单号",
+        col_open: "开仓时间",
+        col_close: "平仓时间",
+        col_symbol: "品种",
+        col_type: "类型",
+        col_lots: "手数",
+        col_open_price: "开仓价",
+        col_close_price: "平仓价",
+        col_profit: "盈亏",
+        admin_auth_title: "管理员验证",
+        admin_auth_desc: "请输入管理员密码以配置数据源。",
+        admin_auth_err: "密码错误，请重试。",
+        btn_cancel: "取消",
+        btn_unlock: "解锁",
+        cfg_title: "账户与数据源配置",
+        cfg_npoint: "npoint.io Bin ID 或完整 JSON 链接",
+        cfg_platform: "交易平台",
+        cfg_server: "券商服务器",
+        cfg_account: "交易账号",
+        cfg_password: "只读 / 观摩密码",
+        btn_copy_link: "复制专属分享链接",
+        btn_save_connect: "保存并连接",
+        toast_connected: "账户配置已保存，数据已刷新。",
+        toast_copied: "专属分享链接已复制到剪贴板！"
+      },
+      en: {
+        page_title: "Quantitative Live Performance",
+        page_subtitle: "Institutional-grade real-time account monitoring & historical execution analytics",
+        last_updated: "Last Updated:",
+        kpi_equity: "Total Equity",
+        kpi_balance: "Balance",
+        kpi_profit: "Net Profit",
+        kpi_realized: "Realized PnL",
+        kpi_winrate: "Win Rate",
+        kpi_dd: "Max Drawdown",
+        kpi_risk: "Risk Controlled",
+        kpi_pf: "Profit Factor",
+        kpi_ratio: "Gross Profit / Loss",
+        chart_title: "Equity & Balance Curve",
+        chart_subtitle: "Cumulative account growth over the selected period",
+        legend_equity: "Equity",
+        legend_balance: "Balance",
+        history_title: "Historical Trade Records",
+        history_subtitle: "Filter and inspect closed positions by period or symbol",
+        period_today: "Today",
+        period_7d: "7D",
+        period_30d: "30D",
+        period_all: "All",
+        btn_query: "Query",
+        col_ticket: "Ticket",
+        col_open: "Open Time",
+        col_close: "Close Time",
+        col_symbol: "Symbol",
+        col_type: "Type",
+        col_lots: "Lots",
+        col_open_price: "Open",
+        col_close_price: "Close",
+        col_profit: "Profit",
+        admin_auth_title: "Admin Verification",
+        admin_auth_desc: "Enter administrator password to configure data source.",
+        admin_auth_err: "Incorrect password. Please try again.",
+        btn_cancel: "Cancel",
+        btn_unlock: "Unlock",
+        cfg_title: "Account & Data Source",
+        cfg_npoint: "npoint.io Bin ID or Full JSON URL",
+        cfg_platform: "Platform",
+        cfg_server: "Broker Server",
+        cfg_account: "Account Number",
+        cfg_password: "Investor / Read-only Password",
+        btn_copy_link: "Copy Shareable Link",
+        btn_save_connect: "Save & Connect",
+        toast_connected: "Account configuration saved and data refreshed.",
+        toast_copied: "Shareable link copied to clipboard!"
+      },
+      th: {
+        page_title: "ผลการเทรดเชิงปริมาณแบบเรียลไทม์",
+        page_subtitle: "การติดตามบัญชีระดับสถาบันและการวิเคราะห์ประวัติการเทรด",
+        last_updated: "อัปเดตล่าสุด:",
+        kpi_equity: "อิควิตี้ทั้งหมด",
+        kpi_balance: "ยอดเงินคงเหลือ",
+        kpi_profit: "กำไรสุทธิ",
+        kpi_realized: "กำไร/ขาดทุนที่ปิดแล้ว",
+        kpi_winrate: "อัตราการชนะ",
+        kpi_dd: "การลดลงสูงสุด",
+        kpi_risk: "ควบคุมความเสี่ยง",
+        kpi_pf: "ปัจจัยกำไร",
+        kpi_ratio: "อัตราส่วนกำไร/ขาดทุน",
+        chart_title: "กราฟอิควิตี้และยอดคงเหลือ",
+        chart_subtitle: "การเติบโตสะสมของบัญชีในช่วงเวลาที่เลือก",
+        legend_equity: "อิควิตี้",
+        legend_balance: "ยอดคงเหลือ",
+        history_title: "ประวัติการเทรด",
+        history_subtitle: "กรองและตรวจสอบออเดอร์ที่ปิดแล้วตามช่วงเวลา",
+        period_today: "วันนี้",
+        period_7d: "7 วัน",
+        period_30d: "30 วัน",
+        period_all: "ทั้งหมด",
+        btn_query: "ค้นหา",
+        col_ticket: "หมายเลข",
+        col_open: "เวลาเปิด",
+        col_close: "เวลาปิด",
+        col_symbol: "คู่เงิน",
+        col_type: "ประเภท",
+        col_lots: "ล็อต",
+        col_open_price: "ราคาเปิด",
+        col_close_price: "ราคาปิด",
+        col_profit: "กำไร",
+        admin_auth_title: "ยืนยันผู้ดูแลระบบ",
+        admin_auth_desc: "กรอกรหัสผ่านผู้ดูแลระบบเพื่อตั้งค่าแหล่งข้อมูล",
+        admin_auth_err: "รหัสผ่านไม่ถูกต้อง โปรดลองอีกครั้ง",
+        btn_cancel: "ยกเลิก",
+        btn_unlock: "ปลดล็อก",
+        cfg_title: "ตั้งค่าบัญชีและแหล่งข้อมูล",
+        cfg_npoint: "npoint.io Bin ID หรือ URL JSON",
+        cfg_platform: "แพลตฟอร์ม",
+        cfg_server: "เซิร์ฟเวอร์โบรกเกอร์",
+        cfg_account: "หมายเลขบัญชี",
+        cfg_password: "รหัสผ่านอ่านอย่างเดียว",
+        btn_copy_link: "คัดลอกลิงก์แชร์",
+        btn_save_connect: "บันทึกและเชื่อมต่อ",
+        toast_connected: "บันทึกการตั้งค่าบัญชีและรีเฟรชข้อมูลแล้ว",
+        toast_copied: "คัดลอกลิงก์แชร์แล้ว!"
+      },
+      id: {
+        page_title: "Performa Kuantitatif Langsung",
+        page_subtitle: "Pemantauan akun real-time tingkat institusional & analitik eksekusi historis",
+        last_updated: "Terakhir Diperbarui:",
+        kpi_equity: "Total Ekuitas",
+        kpi_balance: "Saldo",
+        kpi_profit: "Laba Bersih",
+        kpi_realized: "PnL Terealisasi",
+        kpi_winrate: "Tingkat Kemenangan",
+        kpi_dd: "Penurunan Maksimal",
+        kpi_risk: "Risiko Terkendali",
+        kpi_pf: "Faktor Laba",
+        kpi_ratio: "Rasio Laba / Rugi",
+        chart_title: "Kurva Ekuitas & Saldo",
+        chart_subtitle: "Pertumbuhan akun kumulatif selama periode yang dipilih",
+        legend_equity: "Ekuitas",
+        legend_balance: "Saldo",
+        history_title: "Riwayat Transaksi",
+        history_subtitle: "Filter dan periksa posisi tertutup berdasarkan periode atau simbol",
+        period_today: "Hari Ini",
+        period_7d: "7H",
+        period_30d: "30H",
+        period_all: "Semua",
+        btn_query: "Cari",
+        col_ticket: "Tiket",
+        col_open: "Waktu Buka",
+        col_close: "Waktu Tutup",
+        col_symbol: "Simbol",
+        col_type: "Tipe",
+        col_lots: "Lot",
+        col_open_price: "Buka",
+        col_close_price: "Tutup",
+        col_profit: "Laba",
+        admin_auth_title: "Verifikasi Admin",
+        admin_auth_desc: "Masukkan kata sandi administrator untuk mengonfigurasi sumber data.",
+        admin_auth_err: "Kata sandi salah. Silakan coba lagi.",
+        btn_cancel: "Batal",
+        btn_unlock: "Buka Kunci",
+        cfg_title: "Akun & Sumber Data",
+        cfg_npoint: "ID Bin npoint.io atau URL JSON",
+        cfg_platform: "Platform",
+        cfg_server: "Server Broker",
+        cfg_account: "Nomor Akun",
+        cfg_password: "Kata Sandi Investor / Read-only",
+        btn_copy_link: "Salin Tautan Bagikan",
+        btn_save_connect: "Simpan & Hubungkan",
+        toast_connected: "Konfigurasi akun disimpan dan data diperbarui.",
+        toast_copied: "Tautan berhasil disalin!"
+      },
+      vi: {
+        page_title: "Hiệu Suất Giao Dịch Định Lượng",
+        page_subtitle: "Giám sát tài khoản thời gian thực & phân tích lịch sử giao dịch",
+        last_updated: "Cập nhật lần cuối:",
+        kpi_equity: "Tổng Vốn (Equity)",
+        kpi_balance: "Số Dư (Balance)",
+        kpi_profit: "Lợi Nhuận Ròng",
+        kpi_realized: "PnL Đã Chốt",
+        kpi_winrate: "Tỷ Lệ Thắng",
+        kpi_dd: "Sụt Giảm Tối Đa",
+        kpi_risk: "Kiểm Soát Rủi Ro",
+        kpi_pf: "Hệ Số Lợi Nhuận",
+        kpi_ratio: "Tỷ Lệ Lãi / Lỗ",
+        chart_title: "Biểu Đồ Equity & Balance",
+        chart_subtitle: "Tăng trưởng tài khoản tích lũy trong kỳ đã chọn",
+        legend_equity: "Equity",
+        legend_balance: "Balance",
+        history_title: "Lịch Sử Giao Dịch",
+        history_subtitle: "Lọc và kiểm tra các lệnh đã đóng theo thời gian",
+        period_today: "Hôm nay",
+        period_7d: "7 Ngày",
+        period_30d: "30 Ngày",
+        period_all: "Tất cả",
+        btn_query: "Truy vấn",
+        col_ticket: "Mã lệnh",
+        col_open: "Giờ mở",
+        col_close: "Giờ đóng",
+        col_symbol: "Cặp tiền",
+        col_type: "Loại",
+        col_lots: "Khối lượng",
+        col_open_price: "Giá mở",
+        col_close_price: "Giá đóng",
+        col_profit: "Lợi nhuận",
+        admin_auth_title: "Xác Minh Quản Trị",
+        admin_auth_desc: "Nhập mật khẩu quản trị để cấu hình nguồn dữ liệu.",
+        admin_auth_err: "Mật khẩu không đúng. Vui lòng thử lại.",
+        btn_cancel: "Hủy",
+        btn_unlock: "Mở khóa",
+        cfg_title: "Cấu Hình Tài Khoản",
+        cfg_npoint: "npoint.io Bin ID hoặc URL JSON",
+        cfg_platform: "Nền tảng",
+        cfg_server: "Máy chủ sàn",
+        cfg_account: "Số tài khoản",
+        cfg_password: "Mật khẩu chỉ đọc (Investor)",
+        btn_copy_link: "Sao chép liên kết",
+        btn_save_connect: "Lưu & Kết nối",
+        toast_connected: "Đã lưu cấu hình tài khoản và làm mới dữ liệu.",
+        toast_copied: "Đã sao chép liên kết chia sẻ!"
+      },
+      ko: {
+        page_title: "퀀트 실시간 트레이딩 성과",
+        page_subtitle: "기관급 실시간 계좌 모니터링 및 과거 체결 데이터 분석",
+        last_updated: "최근 업데이트:",
+        kpi_equity: "총 자산 (Equity)",
+        kpi_balance: "계좌 잔고",
+        kpi_profit: "순이익",
+        kpi_realized: "실현 손익",
+        kpi_winrate: "승률",
+        kpi_dd: "최대 낙폭 (MDD)",
+        kpi_risk: "리스크 관리됨",
+        kpi_pf: "수익 지수",
+        kpi_ratio: "총 수익/손실 비율",
+        chart_title: "자산 및 잔고 곡선",
+        chart_subtitle: "선택한 기간 동안의 누적 계좌 성장 추이",
+        legend_equity: "자산 (Equity)",
+        legend_balance: "잔고 (Balance)",
+        history_title: "과거 거래 내역",
+        history_subtitle: "기간 또는 종목별로 청산된 포지션 조회",
+        period_today: "오늘",
+        period_7d: "7일",
+        period_30d: "30일",
+        period_all: "전체",
+        btn_query: "조회",
+        col_ticket: "티켓",
+        col_open: "진입 시간",
+        col_close: "청산 시간",
+        col_symbol: "종목",
+        col_type: "유형",
+        col_lots: "랏",
+        col_open_price: "진입가",
+        col_close_price: "청산가",
+        col_profit: "수익",
+        admin_auth_title: "관리자 인증",
+        admin_auth_desc: "데이터 소스를 설정하려면 관리자 비밀번호를 입력하세요.",
+        admin_auth_err: "비밀번호가 올바르지 않습니다.",
+        btn_cancel: "취소",
+        btn_unlock: "잠금 해제",
+        cfg_title: "계좌 및 데이터 소스 설정",
+        cfg_npoint: "npoint.io Bin ID 또는 전체 JSON URL",
+        cfg_platform: "플랫폼",
+        cfg_server: "브로커 서버",
+        cfg_account: "계좌 번호",
+        cfg_password: "읽기 전용 비밀번호",
+        btn_copy_link: "공유 링크 복사",
+        btn_save_connect: "저장 및 연결",
+        toast_connected: "계좌 설정이 저장되고 데이터가 새로고침되었습니다.",
+        toast_copied: "공유 링크가 복사되었습니다!"
+      },
+      ja: {
+        page_title: "クオンツ・ライブパフォーマンス",
+        page_subtitle: "機関投資家レベルのリアルタイム口座監視・履歴分析システム",
+        last_updated: "最終更新:",
+        kpi_equity: "有効証拠金",
+        kpi_balance: "口座残高",
+        kpi_profit: "純利益",
+        kpi_realized: "確定損益",
+        kpi_winrate: "勝率",
+        kpi_dd: "最大ドローダウン",
+        kpi_risk: "リスク管理済",
+        kpi_pf: "プロフィットファクター",
+        kpi_ratio: "総利益 / 総損失",
+        chart_title: "有効証拠金・残高曲線",
+        chart_subtitle: "選択期間における累積口座成長トレンド",
+        legend_equity: "有効証拠金",
+        legend_balance: "残高",
+        history_title: "取引履歴",
+        history_subtitle: "期間または銘柄で決済済みポジションを絞り込み",
+        period_today: "今日",
+        period_7d: "7日間",
+        period_30d: "30日間",
+        period_all: "すべて",
+        btn_query: "照会",
+        col_ticket: "チケット",
+        col_open: "約定時間",
+        col_close: "決済時間",
+        col_symbol: "銘柄",
+        col_type: "売買",
+        col_lots: "ロット",
+        col_open_price: "約定価格",
+        col_close_price: "決済価格",
+        col_profit: "損益",
+        admin_auth_title: "管理者認証",
+        admin_auth_desc: "データソースを設定するには管理者パスワードを入力してください。",
+        admin_auth_err: "パスワードが正しくありません。",
+        btn_cancel: "キャンセル",
+        btn_unlock: "ロック解除",
+        cfg_title: "口座・データソース設定",
+        cfg_npoint: "npoint.io Bin ID または JSON URL",
+        cfg_platform: "プラットフォーム",
+        cfg_server: "ブローカーサーバー",
+        cfg_account: "口座番号",
+        cfg_password: "閲覧専用パスワード",
+        btn_copy_link: "共有リンクをコピー",
+        btn_save_connect: "保存して接続",
+        toast_connected: "口座設定を保存し、データを更新しました。",
+        toast_copied: "共有リンクをコピーしました！"
+      }
+    };
+
+    let currentLang = localStorage.getItem('tgm_lang') || 'zh';
+
+    function applyLanguage(lang) {
+      currentLang = lang;
+      localStorage.setItem('tgm_lang', lang);
+      const dict = i18n[lang] || i18n.en;
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.textContent = dict[key];
+      });
+    }
+
+    // =========================================================================
+    // 2. DEMO DATA & NPOINT.IO DATA FETCHING
+    // =========================================================================
+    function generateSimulatedTrades() {
+      const symbols = ['XAUUSD', 'EURUSD', 'GBPUSD', 'USDJPY', 'NAS100'];
+      const trades = [];
+      const now = new Date();
+      for (let i = 0; i < 24; i++) {
+        const closeTime = new Date(now.getTime() - i * 86400000 * 0.8);
+        const openTime = new Date(closeTime.getTime() - (Math.random() * 6 + 1) * 3600000);
+        const symbol = symbols[i % symbols.length];
+        const type = i % 2 === 0 ? 'BUY' : 'SELL';
+        const lots = (Math.floor(Math.random() * 20) + 1) / 10;
+        const isWin = Math.random() > 0.32;
+        const profit = isWin ? Number((Math.random() * 1800 + 250).toFixed(2)) : Number(-(Math.random() * 800 + 120).toFixed(2));
+        trades.push({
+          ticket: String(8849200 - i),
+          openTime,
+          closeTime,
+          symbol,
+          type,
+          lots: lots.toFixed(2),
+          openPrice: symbol === 'XAUUSD' ? 2642.50 : 1.0842,
+          closePrice: symbol === 'XAUUSD' ? 2651.20 : 1.0875,
+          profit
+        });
+      }
+      return trades;
+    }
+
+    let allTrades = generateSimulatedTrades();
+    let customChartData = null;
+
+    function resolveNpointUrl(input) {
+      if (!input) return null;
+      const trimmed = input.trim();
+      if (!trimmed) return null;
+      if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+        return trimmed;
+      }
+      return `https://api.npoint.io/${trimmed}`;
+    }
+
+    function setStatusBadge(isLive, label) {
+      const badge = document.getElementById('status-badge');
+      const dot = document.getElementById('status-dot');
+      const ping = document.getElementById('status-ping');
+      const text = document.getElementById('status-text');
+      if (isLive) {
+        badge.className = 'hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-medium';
+        dot.className = 'relative inline-flex rounded-full h-2 w-2 bg-emerald-500';
+        ping.classList.remove('hidden');
+        text.textContent = label || 'Live: npoint';
+      } else {
+        badge.className = 'hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 text-xs font-medium';
+        dot.className = 'relative inline-flex rounded-full h-2 w-2 bg-amber-500';
+        ping.classList.add('hidden');
+        text.textContent = label || 'Demo Mode';
+      }
+    }
+
+    async function loadDashboardData() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const urlId = urlParams.get('id');
+      const savedCfg = JSON.parse(localStorage.getItem('tgm_admin_cfg') || 'null');
+      const npointSource = urlId || (savedCfg && savedCfg.npoint) || '';
+      const fetchUrl = resolveNpointUrl(npointSource);
+
+      const refreshIcon = document.getElementById('refresh-icon');
+      if (refreshIcon) refreshIcon.classList.add('animate-spin');
+
+      if (!fetchUrl) {
+        setStatusBadge(false, 'Demo Mode');
+        customChartData = null;
+        allTrades = generateSimulatedTrades();
+        renderChart(allTrades);
+        renderTradesTable(allTrades);
+        document.getElementById('last-updated-time').textContent = new Date().toLocaleTimeString();
+        if (refreshIcon) refreshIcon.classList.remove('animate-spin');
+        return;
+      }
+
+      try {
+        const res = await fetch(fetchUrl, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+
+        if (data.account) {
+          const { platform = 'MT4', server = 'Live', accountNumber = '000000', lastUpdated } = data.account;
+          document.getElementById('account-meta-subtitle').textContent = `${platform} • ${server} • #${accountNumber}`;
+          document.getElementById('last-updated-time').textContent = lastUpdated || new Date().toLocaleTimeString();
+        }
+
+        if (data.summary) {
+          const s = data.summary;
+          if (s.equity !== undefined) document.getElementById('kpi-equity-val').textContent = `$${Number(s.equity).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+          if (s.balance !== undefined) document.getElementById('kpi-balance-val').textContent = `$${Number(s.balance).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+          if (s.initialDeposit !== undefined) {
+            document.getElementById('kpi-initial-val').textContent = `Initial: $${Number(s.initialDeposit).toLocaleString()}`;
+            if (s.equity !== undefined && s.initialDeposit > 0) {
+              const pct = (((s.equity - s.initialDeposit) / s.initialDeposit) * 100).toFixed(2);
+              const pctEl = document.getElementById('kpi-equity-pct');
+              pctEl.textContent = `${pct >= 0 ? '+' : ''}${pct}%`;
+              pctEl.className = `text-[11px] font-medium mt-1 tabular-nums ${pct >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`;
+            }
+          }
+          if (s.netProfit !== undefined) {
+            const pEl = document.getElementById('kpi-profit-val');
+            pEl.textContent = `${s.netProfit >= 0 ? '+' : ''}$${Number(s.netProfit).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            pEl.className = `text-lg sm:text-xl font-bold mt-1.5 tabular-nums ${s.netProfit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`;
+          }
+          if (s.winRate !== undefined) document.getElementById('kpi-winrate-val').textContent = `${s.winRate}%`;
+          if (s.winningTrades !== undefined && s.totalTrades !== undefined) {
+            document.getElementById('kpi-winrate-sub').textContent = `${s.winningTrades} / ${s.totalTrades}`;
+          }
+          if (s.maxDrawdown !== undefined) document.getElementById('kpi-dd-val').textContent = `${s.maxDrawdown}%`;
+          if (s.profitFactor !== undefined) document.getElementById('kpi-pf-val').textContent = s.profitFactor;
+        }
+
+        if (data.chart && Array.isArray(data.chart.labels)) {
+          customChartData = data.chart;
+        } else {
+          customChartData = null;
+        }
+
+        if (Array.isArray(data.trades)) {
+          allTrades = data.trades.map(t => ({
+            ...t,
+            openTime: new Date(t.openTime),
+            closeTime: new Date(t.closeTime),
+            lots: Number(t.lots).toFixed(2),
+            profit: Number(t.profit)
+          })).sort((a, b) => b.closeTime - a.closeTime);
+        }
+
+        setStatusBadge(true, 'Live: npoint');
+        renderChart(allTrades);
+        renderTradesTable(allTrades);
+      } catch (err) {
+        console.error('Failed to fetch npoint data:', err);
+        setStatusBadge(false, 'Demo Mode');
+        customChartData = null;
+        allTrades = generateSimulatedTrades();
+        renderChart(allTrades);
+        renderTradesTable(allTrades);
+      } finally {
+        if (refreshIcon) refreshIcon.classList.remove('animate-spin');
+      }
+    }
+
+    // =========================================================================
+    // 3. CHART.JS EQUITY & BALANCE CURVE
+    // =========================================================================
+    let equityChart = null;
+
+    function renderChart(trades) {
+      const ctx = document.getElementById('equityChart').getContext('2d');
+      const isDark = document.documentElement.classList.contains('dark');
+
+      let labels = [];
+      let balanceData = [];
+      let equityData = [];
+
+      if (customChartData) {
+        labels = customChartData.labels;
+        equityData = customChartData.equity;
+        balanceData = customChartData.balance;
+      } else {
+        const sorted = [...trades].sort((a, b) => a.closeTime - b.closeTime);
+        let runningBalance = 100000;
+        sorted.forEach(t => {
+          runningBalance += t.profit;
+          const label = t.closeTime.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+          labels.push(label);
+          balanceData.push(Number(runningBalance.toFixed(2)));
+          equityData.push(Number((runningBalance + (Math.random() * 650 - 150)).toFixed(2)));
+        });
+      }
+
+      if (equityChart) {
+        equityChart.destroy();
+      }
+
+      equityChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Equity',
+              data: equityData,
+              borderColor: '#10b981',
+              backgroundColor: 'rgba(16, 185, 129, 0.1)',
+              borderWidth: 2,
+              tension: 0.35,
+              fill: true,
+              pointRadius: 0,
+              pointHoverRadius: 4
+            },
+            {
+              label: 'Balance',
+              data: balanceData,
+              borderColor: '#06b6d4',
+              borderWidth: 2,
+              borderDash: [4, 4],
+              tension: 0.35,
+              fill: false,
+              pointRadius: 0,
+              pointHoverRadius: 4
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: isDark ? '#94a3b8' : '#64748b', maxTicksLimit: 8 }
+            },
+            y: {
+              grid: { color: isDark ? 'rgba(51, 65, 85, 0.4)' : 'rgba(226, 232, 240, 0.8)' },
+              ticks: {
+                color: isDark ? '#94a3b8' : '#64748b',
+                callback: val => '$' + val.toLocaleString()
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 4. TRADES TABLE RENDERING & FILTERING
+    // =========================================================================
+    function formatDateTime(d) {
+      if (!(d instanceof Date) || isNaN(d)) return '--';
+      return d.toLocaleString(undefined, { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+    }
+
+    function renderTradesTable(trades) {
+      const tbody = document.getElementById('trades-tbody');
+      tbody.innerHTML = '';
+
+      if (!trades || trades.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-slate-400">No trade records found for this period.</td></tr>`;
+        return;
+      }
+
+      trades.forEach(t => {
+        const isProfit = t.profit >= 0;
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors';
+        tr.innerHTML = `
+          <td class="py-3 px-4 font-mono text-xs text-slate-500 dark:text-slate-400">#${t.ticket}</td>
+          <td class="py-3 px-4 text-slate-600 dark:text-slate-300 whitespace-nowrap tabular-nums">${formatDateTime(t.openTime)}</td>
+          <td class="py-3 px-4 text-slate-600 dark:text-slate-300 whitespace-nowrap tabular-nums">${formatDateTime(t.closeTime)}</td>
+          <td class="py-3 px-4 font-semibold text-slate-900 dark:text-white">${t.symbol}</td>
+          <td class="py-3 px-4">
+            <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold ${t.type === 'BUY' ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'}">${t.type}</span>
+          </td>
+          <td class="py-3 px-4 text-right tabular-nums text-slate-700 dark:text-slate-300">${t.lots}</td>
+          <td class="py-3 px-4 text-right tabular-nums text-slate-600 dark:text-slate-400">${t.openPrice}</td>
+          <td class="py-3 px-4 text-right tabular-nums text-slate-600 dark:text-slate-400">${t.closePrice}</td>
+          <td class="py-3 px-4 text-right font-semibold tabular-nums ${isProfit ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${isProfit ? '+' : ''}$${Number(t.profit).toFixed(2)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 3000);
+    }
+
+    // =========================================================================
+    // 5. INITIALIZATION & EVENT LISTENERS
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      // Language Init
+      const langSelect = document.getElementById('lang-select');
+      langSelect.value = currentLang;
+      applyLanguage(currentLang);
+      langSelect.addEventListener('change', (e) => applyLanguage(e.target.value));
+
+      // Theme Toggle
+      document.getElementById('theme-toggle').addEventListener('click', () => {
+        document.documentElement.classList.toggle('dark');
+        renderChart(allTrades);
+      });
+
+      // Load saved Admin Config
+      const savedCfg = JSON.parse(localStorage.getItem('tgm_admin_cfg') || 'null');
+      if (savedCfg) {
+        document.getElementById('account-meta-subtitle').textContent = `${savedCfg.platform} • ${savedCfg.server} • #${savedCfg.account}`;
+        document.getElementById('cfg-npoint').value = savedCfg.npoint || '';
+        document.getElementById('cfg-platform').value = savedCfg.platform || 'MT4';
+        document.getElementById('cfg-server').value = savedCfg.server || '';
+        document.getElementById('cfg-account').value = savedCfg.account || '';
+      }
+
+      // Initial Data Load
+      loadDashboardData();
+
+      // Manual Refresh
+      document.getElementById('refresh-btn').addEventListener('click', loadDashboardData);
+
+      // Search Input Filter
+      document.getElementById('search-input').addEventListener('input', (e) => {
+        const q = e.target.value.trim().toLowerCase();
+        const filtered = allTrades.filter(t =>
+          t.symbol.toLowerCase().includes(q) || String(t.ticket).toLowerCase().includes(q)
+        );
+        renderTradesTable(filtered);
+      });
+
+      // Quick Period Buttons
+      document.querySelectorAll('.period-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.period-btn').forEach(b => {
+            b.classList.remove('bg-white', 'dark:bg-slate-700', 'text-slate-900', 'dark:text-white', 'shadow-sm');
+            b.classList.add('text-slate-600', 'dark:text-slate-300');
+          });
+          btn.classList.add('bg-white', 'dark:bg-slate-700', 'text-slate-900', 'dark:text-white', 'shadow-sm');
+
+          const period = btn.getAttribute('data-period');
+          const now = new Date();
+          let filtered = allTrades;
+          if (period === 'today') {
+            filtered = allTrades.filter(t => t.closeTime.toDateString() === now.toDateString());
+          } else if (period === '7d') {
+            const cutoff = new Date(now.getTime() - 7 * 86400000);
+            filtered = allTrades.filter(t => t.closeTime >= cutoff);
+          } else if (period === '30d') {
+            const cutoff = new Date(now.getTime() - 30 * 86400000);
+            filtered = allTrades.filter(t => t.closeTime >= cutoff);
+          }
+          renderTradesTable(filtered);
+        });
+      });
+
+      // Custom Date Range Query
+      document.getElementById('apply-date-btn').addEventListener('click', () => {
+        const startVal = document.getElementById('date-start').value;
+        const endVal = document.getElementById('date-end').value;
+        const start = startVal ? new Date(startVal) : new Date(0);
+        const end = endVal ? new Date(endVal + 'T23:59:59') : new Date(8640000000000000);
+        const filtered = allTrades.filter(t => t.closeTime >= start && t.closeTime <= end);
+        renderTradesTable(filtered);
+      });
+
+      // Admin Double-Click Modal Logic
+      const authModal = document.getElementById('admin-auth-modal');
+      const cfgModal = document.getElementById('admin-config-modal');
+
+      document.getElementById('brand-logo').addEventListener('dblclick', () => {
+        document.getElementById('admin-pwd-input').value = '';
+        document.getElementById('admin-pwd-error').classList.add('hidden');
+        authModal.classList.remove('hidden');
+        authModal.classList.add('flex');
+      });
+
+      document.getElementById('cancel-auth-btn').addEventListener('click', () => {
+        authModal.classList.add('hidden');
+        authModal.classList.remove('flex');
+      });
+
+      document.getElementById('admin-auth-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const pwd = document.getElementById('admin-pwd-input').value;
+        if (pwd === 'Pipsora888') {
+          authModal.classList.add('hidden');
+          authModal.classList.remove('flex');
+          cfgModal.classList.remove('hidden');
+          cfgModal.classList.add('flex');
+        } else {
+          document.getElementById('admin-pwd-error').classList.remove('hidden');
+        }
+      });
+
+      const closeCfgModal = () => {
+        cfgModal.classList.add('hidden');
+        cfgModal.classList.remove('flex');
+      };
+      document.getElementById('close-cfg-btn').addEventListener('click', closeCfgModal);
+      document.getElementById('cancel-cfg-btn').addEventListener('click', closeCfgModal);
+
+      // Copy Shareable Link
+      document.getElementById('copy-link-btn').addEventListener('click', () => {
+        const npointVal = document.getElementById('cfg-npoint').value.trim();
+        const idMatch = npointVal.match(/api\.npoint\.io\/([a-zA-Z0-9_-]+)/);
+        const binId = idMatch ? idMatch[1] : npointVal;
+        const shareUrl = binId
+          ? `${window.location.origin}${window.location.pathname}?id=${encodeURIComponent(binId)}`
+          : `${window.location.origin}${window.location.pathname}`;
+
+        const tempInput = document.createElement('input');
+        tempInput.value = shareUrl;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempInput);
+
+        const dict = i18n[currentLang] || i18n.en;
+        showToast(dict.toast_copied);
+      });
+
+      // Save & Connect
+      document.getElementById('config-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const cfg = {
+          npoint: document.getElementById('cfg-npoint').value.trim(),
+          platform: document.getElementById('cfg-platform').value,
+          server: document.getElementById('cfg-server').value.trim(),
+          account: document.getElementById('cfg-account').value.trim()
+        };
+        localStorage.setItem('tgm_admin_cfg', JSON.stringify(cfg));
+        document.getElementById('account-meta-subtitle').textContent = `${cfg.platform} • ${cfg.server} • #${cfg.account}`;
+
+        closeCfgModal();
+        loadDashboardData();
+
+        const dict = i18n[currentLang] || i18n.en;
+        showToast(dict.toast_connected);
+      });
+    });
+  </script>
+</body>
+</html>
